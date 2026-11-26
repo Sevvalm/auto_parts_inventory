@@ -54,3 +54,6 @@ class SQLAlchemyBaseRepository(IBaseRepository[ModelType], Generic[ModelType]):
             self.db.commit()
         else:
             self.db.flush()
+
+    def commit(self) -> None:
+        self.db.commit()

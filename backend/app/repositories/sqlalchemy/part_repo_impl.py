@@ -16,9 +16,10 @@ class SQLAlchemyPartRepository(SQLAlchemyBaseRepository[Part], IPartRepository):
         stmt = (
             select(Part)
             .options(
+                selectinload(Part.default_supplier),
                 selectinload(
                     Part.compatibilities.and_(PartCompatibility.deleted_date.is_(None))
-                )
+                ),
             )
             .where(Part.id == entity_id, Part.deleted_date.is_(None))
         )
@@ -28,9 +29,10 @@ class SQLAlchemyPartRepository(SQLAlchemyBaseRepository[Part], IPartRepository):
         stmt = (
             select(Part)
             .options(
+                selectinload(Part.default_supplier),
                 selectinload(
                     Part.compatibilities.and_(PartCompatibility.deleted_date.is_(None))
-                )
+                ),
             )
             .where(
                 Part.part_code == part_code.strip(),
@@ -43,9 +45,10 @@ class SQLAlchemyPartRepository(SQLAlchemyBaseRepository[Part], IPartRepository):
         stmt = (
             select(Part)
             .options(
+                selectinload(Part.default_supplier),
                 selectinload(
                     Part.compatibilities.and_(PartCompatibility.deleted_date.is_(None))
-                )
+                ),
             )
             .where(Part.deleted_date.is_(None))
             .order_by(Part.name.asc())
@@ -63,9 +66,10 @@ class SQLAlchemyPartRepository(SQLAlchemyBaseRepository[Part], IPartRepository):
         stmt = (
             select(Part)
             .options(
+                selectinload(Part.default_supplier),
                 selectinload(
                     Part.compatibilities.and_(PartCompatibility.deleted_date.is_(None))
-                )
+                ),
             )
             .where(Part.deleted_date.is_(None))
         )

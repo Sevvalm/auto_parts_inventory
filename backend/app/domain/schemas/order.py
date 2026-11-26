@@ -15,6 +15,8 @@ class OrderItemResponse(BaseModel):
     id: int
     order_id: int
     part_id: int
+    part_code: Optional[str] = None
+    part_name: Optional[str] = None
     quantity: int
     received_quantity: int
     unit_price: Decimal
@@ -39,8 +41,11 @@ class OrderReceiveRequest(BaseModel):
 class OrderResponse(BaseModel):
     id: int
     supplier_id: int
+    supplier_name: Optional[str] = None
     created_by: int
+    created_by_name: Optional[str] = None
     approved_by: Optional[int] = None
+    approved_by_name: Optional[str] = None
     status: OrderStatus
     order_date: Optional[datetime] = None
     created_date: datetime

@@ -23,7 +23,10 @@ class StockMovementCreate(BaseModel):
 class StockMovementResponse(BaseModel):
     id: int
     part_id: int
+    part_code: Optional[str] = None
+    part_name: Optional[str] = None
     user_id: int
+    user_full_name: Optional[str] = None
     order_id: Optional[int] = None
     movement_type: MovementType
     quantity: int

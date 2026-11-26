@@ -70,3 +70,7 @@ class Part(BaseEntity):
         "OrderItem",
         back_populates="part",
     )
+
+    @property
+    def default_supplier_name(self) -> Optional[str]:
+        return self.default_supplier.name if self.default_supplier else None

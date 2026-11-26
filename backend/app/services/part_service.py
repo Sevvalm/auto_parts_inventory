@@ -55,14 +55,18 @@ class PartService:
         part = Part(
             part_code=data.part_code.strip(),
             name=data.name.strip(),
-            oem_code=data.oem_code.strip() if data.oem_code else None,
+            oem_code=data.oem_code.strip() if data.oem_code and data.oem_code.strip() else None,
             unit=data.unit.strip(),
             min_stock=data.min_stock,
             reorder_point=data.reorder_point,
             current_stock=data.current_stock,
             purchase_price=data.purchase_price,
             sale_price=data.sale_price,
-            shelf_location=data.shelf_location.strip() if data.shelf_location else None,
+            shelf_location=(
+                data.shelf_location.strip()
+                if data.shelf_location and data.shelf_location.strip()
+                else None
+            ),
             default_supplier_id=data.default_supplier_id,
         )
 
@@ -71,11 +75,16 @@ class PartService:
                 PartCompatibility(
                     brand=comp_data.brand.strip(),
                     model=comp_data.model.strip(),
-                    year_range=comp_data.year_range.strip() if comp_data.year_range else None,
+                    year_range=(
+                        comp_data.year_range.strip()
+                        if comp_data.year_range and comp_data.year_range.strip()
+                        else None
+                    ),
                 )
             )
 
-        return self.part_repo.create(part)
+        created = self.part_repo.create(part)
+        return self.get_part(created.id)
 
     def update_part(self, part_id: int, data: PartUpdate) -> Part:
         part = self.get_part(part_id)
@@ -86,16 +95,23 @@ class PartService:
                 raise ConflictError("Part code already exists")
             part.part_code = data.part_code.strip()
 
-        if data.default_supplier_id is not None:
-            supplier = self.supplier_repo.get_by_id(data.default_supplier_id)
-            if supplier is None:
-                raise NotFoundError("Default supplier not found")
-            part.default_supplier_id = data.default_supplier_id
+        if "default_supplier_id" in data.model_fields_set:
+            if data.default_supplier_id is None:
+                part.default_supplier_id = None
+            else:
+                supplier = self.supplier_repo.get_by_id(data.default_supplier_id)
+                if supplier is None:
+                    raise NotFoundError("Default supplier not found")
+                part.default_supplier_id = data.default_supplier_id
 
         if data.name is not None:
             part.name = data.name.strip()
-        if data.oem_code is not None:
-            part.oem_code = data.oem_code.strip() if data.oem_code else None
+        if "oem_code" in data.model_fields_set:
+            part.oem_code = (
+                data.oem_code.strip()
+                if data.oem_code and data.oem_code.strip()
+                else None
+            )
         if data.unit is not None:
             part.unit = data.unit.strip()
         if data.min_stock is not None:
@@ -106,10 +122,15 @@ class PartService:
             part.purchase_price = data.purchase_price
         if data.sale_price is not None:
             part.sale_price = data.sale_price
-        if data.shelf_location is not None:
-            part.shelf_location = data.shelf_location.strip() if data.shelf_location else None
+        if "shelf_location" in data.model_fields_set:
+            part.shelf_location = (
+                data.shelf_location.strip()
+                if data.shelf_location and data.shelf_location.strip()
+                else None
+            )
 
-        return self.part_repo.update(part)
+        updated = self.part_repo.update(part)
+        return self.get_part(updated.id)
 
     def delete_part(self, part_id: int) -> None:
         part = self.get_part(part_id)
@@ -125,7 +146,11 @@ class PartService:
             part_id=part_id,
             brand=data.brand.strip(),
             model=data.model.strip(),
-            year_range=data.year_range.strip() if data.year_range else None,
+            year_range=(
+                data.year_range.strip()
+                if data.year_range and data.year_range.strip()
+                else None
+            ),
         )
         return self.part_repo.add_compatibility(compatibility)
 

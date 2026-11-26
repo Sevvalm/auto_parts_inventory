@@ -131,15 +131,17 @@ class AnalyticsService:
         strategy = self._select_abc_strategy(method)
         results = strategy.classify(usage_inputs)
 
+        updated = False
         part_map = {part.id: part for part in parts}
         for res in results:
             part = part_map.get(res.part_id)
             if part is not None and part.abc_class != res.abc_class:
                 part.abc_class = res.abc_class
                 self.part_repo.update(part, commit=False)
+                updated = True
 
-        if parts:
-            self.part_repo.update(parts[0], commit=True)
+        if updated:
+            self.part_repo.commit()
 
         total_usage_value = sum(
             (res.annual_usage_value for res in results),
@@ -167,8 +169,9 @@ class AnalyticsService:
 
             last_raw = last_dates.get(part.id)
             if last_raw is None:
+                created_dt = self._normalize_datetime(part.created_date)
                 days_since = None
-                is_dead = True
+                is_dead = (now - created_dt).days >= inactive_days
             else:
                 last_dt = self._normalize_datetime(last_raw)
                 days_since = (now - last_dt).days

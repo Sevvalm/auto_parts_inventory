@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import List, Optional, Set
 from backend.app.domain.models.enums import MovementType, OrderStatus
 from backend.app.domain.models.order import Order, OrderItem
 from backend.app.domain.models.stock_movement import StockMovement
@@ -53,7 +53,14 @@ class OrderService:
             status=OrderStatus.DRAFT,
         )
 
+        seen_part_ids: Set[int] = set()
         for item_data in data.items:
+            if item_data.part_id in seen_part_ids:
+                raise BadRequestError(
+                    f"Duplicate part_id {item_data.part_id} in order items"
+                )
+            seen_part_ids.add(item_data.part_id)
+
             part = self.part_repo.get_by_id(item_data.part_id)
             if part is None:
                 raise NotFoundError(f"Part not found with id {item_data.part_id}")

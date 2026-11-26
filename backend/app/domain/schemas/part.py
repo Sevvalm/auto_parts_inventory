@@ -57,6 +57,7 @@ class PartUpdate(BaseModel):
 class PartResponse(PartBase):
     id: int
     abc_class: Optional[ABCClass] = None
+    default_supplier_name: Optional[str] = None
     compatibilities: List[PartCompatibilityResponse] = Field(default_factory=list)
     created_date: datetime
     updated_date: datetime

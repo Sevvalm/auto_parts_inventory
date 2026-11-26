@@ -44,3 +44,15 @@ class StockMovement(BaseEntity):
         "Order",
         back_populates="stock_movements",
     )
+
+    @property
+    def part_code(self) -> Optional[str]:
+        return self.part.part_code if self.part else None
+
+    @property
+    def part_name(self) -> Optional[str]:
+        return self.part.name if self.part else None
+
+    @property
+    def user_full_name(self) -> Optional[str]:
+        return f"{self.user.name} {self.user.surname}" if self.user else None

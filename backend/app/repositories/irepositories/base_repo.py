@@ -25,3 +25,7 @@ class IBaseRepository(ABC, Generic[ModelType]):
     @abstractmethod
     def soft_delete(self, entity: ModelType, commit: bool = True) -> None:
         pass
+
+    @abstractmethod
+    def commit(self) -> None:
+        pass

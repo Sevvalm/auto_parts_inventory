@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Dict, List, Optional
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from backend.app.domain.models.enums import MovementType
 from backend.app.domain.models.stock_movement import StockMovement
 from backend.app.repositories.irepositories.movement_repo import IMovementRepository
@@ -14,6 +14,20 @@ class SQLAlchemyMovementRepository(
     def __init__(self, db: Session) -> None:
         super().__init__(db, StockMovement)
 
+    def get_by_id(self, entity_id: int) -> Optional[StockMovement]:
+        stmt = (
+            select(StockMovement)
+            .options(
+                selectinload(StockMovement.part),
+                selectinload(StockMovement.user),
+            )
+            .where(
+                StockMovement.id == entity_id,
+                StockMovement.deleted_date.is_(None),
+            )
+        )
+        return self.db.scalars(stmt).first()
+
     def get_filtered(
         self,
         part_id: Optional[int] = None,
@@ -21,7 +35,14 @@ class SQLAlchemyMovementRepository(
         skip: int = 0,
         limit: int = 100,
     ) -> List[StockMovement]:
-        stmt = select(StockMovement).where(StockMovement.deleted_date.is_(None))
+        stmt = (
+            select(StockMovement)
+            .options(
+                selectinload(StockMovement.part),
+                selectinload(StockMovement.user),
+            )
+            .where(StockMovement.deleted_date.is_(None))
+        )
         if part_id is not None:
             stmt = stmt.where(StockMovement.part_id == part_id)
         if movement_type is not None:

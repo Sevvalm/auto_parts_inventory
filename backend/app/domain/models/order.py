@@ -55,6 +55,18 @@ class Order(BaseEntity):
         back_populates="order",
     )
 
+    @property
+    def supplier_name(self) -> Optional[str]:
+        return self.supplier.name if self.supplier else None
+
+    @property
+    def created_by_name(self) -> Optional[str]:
+        return f"{self.creator.name} {self.creator.surname}" if self.creator else None
+
+    @property
+    def approved_by_name(self) -> Optional[str]:
+        return f"{self.approver.name} {self.approver.surname}" if self.approver else None
+
 
 class OrderItem(BaseEntity):
     __tablename__ = "order_items"
@@ -73,3 +85,11 @@ class OrderItem(BaseEntity):
         "Part",
         back_populates="order_items",
     )
+
+    @property
+    def part_code(self) -> Optional[str]:
+        return self.part.part_code if self.part else None
+
+    @property
+    def part_name(self) -> Optional[str]:
+        return self.part.name if self.part else None

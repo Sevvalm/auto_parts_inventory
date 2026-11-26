@@ -15,7 +15,12 @@ class SQLAlchemyOrderRepository(SQLAlchemyBaseRepository[Order], IOrderRepositor
         stmt = (
             select(Order)
             .options(
-                selectinload(Order.items.and_(OrderItem.deleted_date.is_(None)))
+                selectinload(Order.supplier),
+                selectinload(Order.creator),
+                selectinload(Order.approver),
+                selectinload(
+                    Order.items.and_(OrderItem.deleted_date.is_(None))
+                ).selectinload(OrderItem.part),
             )
             .where(Order.id == order_id, Order.deleted_date.is_(None))
         )
@@ -30,7 +35,12 @@ class SQLAlchemyOrderRepository(SQLAlchemyBaseRepository[Order], IOrderRepositor
         stmt = (
             select(Order)
             .options(
-                selectinload(Order.items.and_(OrderItem.deleted_date.is_(None)))
+                selectinload(Order.supplier),
+                selectinload(Order.creator),
+                selectinload(Order.approver),
+                selectinload(
+                    Order.items.and_(OrderItem.deleted_date.is_(None))
+                ).selectinload(OrderItem.part),
             )
             .where(Order.deleted_date.is_(None))
         )
@@ -48,6 +58,7 @@ class SQLAlchemyOrderRepository(SQLAlchemyBaseRepository[Order], IOrderRepositor
                 Order.deleted_date.is_(None),
                 OrderItem.deleted_date.is_(None),
                 Order.status.in_(open_statuses),
+                OrderItem.received_quantity < OrderItem.quantity,
             )
             .distinct()
         )

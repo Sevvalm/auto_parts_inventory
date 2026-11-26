@@ -71,4 +71,6 @@ class MovementService:
             movement_date=datetime.now(timezone.utc),
             note=data.note.strip() if data.note else None,
         )
-        return self.movement_repo.create(movement, commit=True)
+        created = self.movement_repo.create(movement, commit=True)
+        loaded = self.movement_repo.get_by_id(created.id)
+        return loaded if loaded is not None else created
