@@ -14,6 +14,7 @@ class PartUsageInput:
     unit_cost: Decimal
     total_quantity: int
     movement_count: int
+    current_stock: int = 0
 
 
 class IABCStrategy(ABC):
@@ -49,16 +50,23 @@ class ValueBasedABCStrategy(IABCStrategy):
                 share_pct = 0.0
                 abc_class = ABCClass.C
 
+            turnover_rate = round(
+                item.total_quantity / max(item.current_stock, 1),
+                2,
+            )
+
             results.append(
                 ABCPartResult(
                     part_id=item.part_id,
                     part_code=item.part_code,
                     part_name=item.part_name,
+                    current_stock=item.current_stock,
                     total_usage_quantity=item.total_quantity,
                     unit_cost=item.unit_cost,
                     annual_usage_value=annual_value.quantize(Decimal("0.01")),
                     share_percentage=round(share_pct, 2),
                     cumulative_percentage=round(cumulative_pct, 2),
+                    stock_turnover_rate=turnover_rate,
                     abc_class=abc_class,
                 )
             )
@@ -93,16 +101,23 @@ class FrequencyBasedABCStrategy(IABCStrategy):
                 share_pct = 0.0
                 abc_class = ABCClass.C
 
+            turnover_rate = round(
+                item.total_quantity / max(item.current_stock, 1),
+                2,
+            )
+
             results.append(
                 ABCPartResult(
                     part_id=item.part_id,
                     part_code=item.part_code,
                     part_name=item.part_name,
+                    current_stock=item.current_stock,
                     total_usage_quantity=item.total_quantity,
                     unit_cost=item.unit_cost,
                     annual_usage_value=annual_value.quantize(Decimal("0.01")),
                     share_percentage=round(share_pct, 2),
                     cumulative_percentage=round(cumulative_pct, 2),
+                    stock_turnover_rate=turnover_rate,
                     abc_class=abc_class,
                 )
             )

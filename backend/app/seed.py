@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-
 from backend.app.core.database import db_manager
 from backend.app.core.security import hash_password
 from backend.app.domain.models import (

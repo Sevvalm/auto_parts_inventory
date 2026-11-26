@@ -1,9 +1,7 @@
 from decimal import Decimal
 from enum import Enum
 from typing import List, Optional
-
 from pydantic import BaseModel
-
 from backend.app.domain.models.enums import ABCClass
 
 
@@ -36,11 +34,13 @@ class ABCPartResult(BaseModel):
     part_id: int
     part_code: str
     part_name: str
+    current_stock: int
     total_usage_quantity: int
     unit_cost: Decimal
     annual_usage_value: Decimal
     share_percentage: float
     cumulative_percentage: float
+    stock_turnover_rate: float
     abc_class: ABCClass
 
 

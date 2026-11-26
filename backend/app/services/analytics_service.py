@@ -123,6 +123,7 @@ class AnalyticsService:
                 unit_cost=part.purchase_price,
                 total_quantity=qty_by_part.get(part.id, 0),
                 movement_count=count_by_part.get(part.id, 0),
+                current_stock=part.current_stock,
             )
             for part in parts
         ]
