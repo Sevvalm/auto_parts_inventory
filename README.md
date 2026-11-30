@@ -123,7 +123,7 @@ auto_parts_inventory/
 
 ### 1. Clone the Repository
 ```bash
-git clone <repository-url>
+git clone https://github.com/Sevvalm/auto_parts_inventory.git
 cd auto_parts_inventory
 ```
 
@@ -146,7 +146,7 @@ pip install -r requirements.txt
 ```
 
 ### 4. Create `.env` File
-Create a `.env` file in the project root directory (auto_parts_inventory/.env):
+Create a `.env` file in the project root directory (`auto_parts_inventory/.env`):
 
 ```env
 DATABASE_URL=sqlite:///./inventory.db
@@ -160,10 +160,18 @@ API_BASE_URL=http://127.0.0.1:8000
 
 ## Running the Application
 
-Start both the FastAPI backend and Streamlit frontend with a single command:
+Make sure your virtual environment is activated, then start both the FastAPI backend and Streamlit frontend with a single command:
 
+**Windows:**
 ```bash
+.venv\Scripts\activate
 python run_app.py
+```
+
+**macOS:**
+```bash
+source .venv/bin/activate
+python3 run_app.py
 ```
 
 - **Web Application (Streamlit):** `http://localhost:8501`
