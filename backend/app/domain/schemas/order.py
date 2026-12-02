@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Optional, Set
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.domain.models.enums import OrderStatus
 
 
@@ -28,6 +28,15 @@ class OrderCreate(BaseModel):
     supplier_id: int = Field(gt=0)
     items: List[OrderItemCreate] = Field(min_length=1)
 
+    @model_validator(mode="after")
+    def validate_unique_parts(self) -> "OrderCreate":
+        seen_part_ids: Set[int] = set()
+        for item in self.items:
+            if item.part_id in seen_part_ids:
+                raise ValueError(f"Duplicate part_id {item.part_id} in order items")
+            seen_part_ids.add(item.part_id)
+        return self
+
 
 class OrderReceiveItem(BaseModel):
     order_item_id: int = Field(gt=0)
@@ -36,6 +45,17 @@ class OrderReceiveItem(BaseModel):
 
 class OrderReceiveRequest(BaseModel):
     items: List[OrderReceiveItem] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_unique_order_items(self) -> "OrderReceiveRequest":
+        seen_item_ids: Set[int] = set()
+        for item in self.items:
+            if item.order_item_id in seen_item_ids:
+                raise ValueError(
+                    f"Duplicate order_item_id {item.order_item_id} in receive items"
+                )
+            seen_item_ids.add(item.order_item_id)
+        return self
 
 
 class OrderResponse(BaseModel):

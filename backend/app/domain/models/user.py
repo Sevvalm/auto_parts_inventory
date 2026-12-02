@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, List
 
+from sqlalchemy import CheckConstraint, Index, String, text
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import Index, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.domain.models.base import BaseEntity
@@ -21,6 +21,12 @@ class User(BaseEntity):
             unique=True,
             sqlite_where=text("deleted_date IS NULL"),
             postgresql_where=text("deleted_date IS NULL"),
+        ),
+        CheckConstraint("length(trim(name)) > 0", name="ck_users_name_non_empty"),
+        CheckConstraint("length(trim(surname)) > 0", name="ck_users_surname_non_empty"),
+        CheckConstraint("length(trim(email)) >= 5", name="ck_users_email_non_empty"),
+        CheckConstraint(
+            "length(trim(password_hash)) > 0", name="ck_users_password_non_empty"
         ),
     )
 

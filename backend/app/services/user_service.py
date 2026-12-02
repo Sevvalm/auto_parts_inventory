@@ -1,5 +1,6 @@
 from typing import List
 from backend.app.core.security import hash_password
+from backend.app.domain.models.enums import UserRole
 from backend.app.domain.models.user import User
 from backend.app.domain.schemas.user import (
     AdminResetPasswordRequest,
@@ -28,14 +29,24 @@ class UserService:
         return user
 
     def create_user(self, data: UserCreate) -> User:
-        existing = self.user_repo.get_by_email(data.email)
+        name = data.name.strip()
+        surname = data.surname.strip()
+        email = data.email.strip().lower()
+
+        if not name or not surname or not email:
+            raise BadRequestError("Name, surname, and email cannot be empty")
+
+        if not data.password.strip() or len(data.password) < 6:
+            raise BadRequestError("Password must be at least 6 non-whitespace characters")
+
+        existing = self.user_repo.get_by_email(email)
         if existing is not None:
             raise ConflictError("Email is already registered")
 
         user = User(
-            name=data.name.strip(),
-            surname=data.surname.strip(),
-            email=data.email,
+            name=name,
+            surname=surname,
+            email=email,
             role=data.role,
             password_hash=hash_password(data.password),
         )
@@ -44,23 +55,42 @@ class UserService:
     def update_user(self, user_id: int, data: UserUpdate) -> User:
         user = self.get_user(user_id)
 
-        if data.email is not None and data.email != user.email:
-            existing = self.user_repo.get_by_email(data.email)
-            if existing is not None:
-                raise ConflictError("Email is already registered")
-            user.email = data.email
+        if data.email is not None:
+            normalized_email = data.email.strip().lower()
+            if not normalized_email:
+                raise BadRequestError("Email cannot be empty")
+            if normalized_email != user.email:
+                existing = self.user_repo.get_by_email(normalized_email)
+                if existing is not None:
+                    raise ConflictError("Email is already registered")
+                user.email = normalized_email
 
         if data.name is not None:
-            user.name = data.name.strip()
+            cleaned_name = data.name.strip()
+            if not cleaned_name:
+                raise BadRequestError("Name cannot be empty")
+            user.name = cleaned_name
+
         if data.surname is not None:
-            user.surname = data.surname.strip()
-        if data.role is not None:
+            cleaned_surname = data.surname.strip()
+            if not cleaned_surname:
+                raise BadRequestError("Surname cannot be empty")
+            user.surname = cleaned_surname
+
+        if data.role is not None and data.role != user.role:
+            if user.role == UserRole.ADMIN:
+                active_users = self.user_repo.get_all(skip=0, limit=1000)
+                active_admins = [u for u in active_users if u.role == UserRole.ADMIN]
+                if len(active_admins) <= 1:
+                    raise BadRequestError("Cannot change the role of the last active admin")
             user.role = data.role
 
         return self.user_repo.update(user)
 
     def reset_password(self, user_id: int, data: AdminResetPasswordRequest) -> User:
         user = self.get_user(user_id)
+        if not data.new_password.strip() or len(data.new_password) < 6:
+            raise BadRequestError("Password must be at least 6 non-whitespace characters")
         user.password_hash = hash_password(data.new_password)
         return self.user_repo.update(user)
 

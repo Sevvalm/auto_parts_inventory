@@ -2,7 +2,7 @@ from typing import List, Optional
 from backend.app.domain.models.supplier import Supplier
 from backend.app.domain.schemas.supplier import SupplierCreate, SupplierUpdate
 from backend.app.repositories.irepositories.supplier_repo import ISupplierRepository
-from backend.app.services.exceptions import NotFoundError
+from backend.app.services.exceptions import BadRequestError, NotFoundError
 
 
 class SupplierService:
@@ -24,10 +24,14 @@ class SupplierService:
         return supplier
 
     def create_supplier(self, data: SupplierCreate) -> Supplier:
+        name = data.name.strip()
+        if not name:
+            raise BadRequestError("Supplier name cannot be empty")
+
         supplier = Supplier(
-            name=data.name.strip(),
-            phone=data.phone.strip() if data.phone else None,
-            email=data.email,
+            name=name,
+            phone=data.phone.strip() if data.phone and data.phone.strip() else None,
+            email=data.email.strip().lower() if data.email and data.email.strip() else None,
             avg_lead_time_days=data.avg_lead_time_days,
         )
         return self.supplier_repo.create(supplier)
@@ -35,13 +39,24 @@ class SupplierService:
     def update_supplier(self, supplier_id: int, data: SupplierUpdate) -> Supplier:
         supplier = self.get_supplier(supplier_id)
 
-        if data.name is not None:
+        if "name" in data.model_fields_set:
+            if data.name is None or not data.name.strip():
+                raise BadRequestError("Supplier name cannot be empty")
             supplier.name = data.name.strip()
-        if data.phone is not None:
-            supplier.phone = data.phone.strip() if data.phone else None
-        if data.email is not None:
-            supplier.email = data.email
-        if data.avg_lead_time_days is not None:
+
+        if "phone" in data.model_fields_set:
+            supplier.phone = (
+                data.phone.strip() if data.phone and data.phone.strip() else None
+            )
+
+        if "email" in data.model_fields_set:
+            supplier.email = (
+                data.email.strip().lower() if data.email and data.email.strip() else None
+            )
+
+        if "avg_lead_time_days" in data.model_fields_set:
+            if data.avg_lead_time_days is None:
+                raise BadRequestError("Average lead time cannot be null")
             supplier.avg_lead_time_days = data.avg_lead_time_days
 
         return self.supplier_repo.update(supplier)

@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -46,6 +47,32 @@ async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.message},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request: Request,
+    exc: RequestValidationError,
+) -> JSONResponse:
+    formatted_errors = []
+    for err in exc.errors():
+        loc = [str(part) for part in err.get("loc", []) if part != "body"]
+        field_label = ".".join(loc)
+        raw_msg = str(err.get("msg", "Validation error"))
+        if raw_msg.startswith("Value error, "):
+            raw_msg = raw_msg[len("Value error, "):]
+        message = f"{field_label}: {raw_msg}" if field_label else raw_msg
+        formatted_errors.append(
+            {
+                "type": err.get("type", "value_error"),
+                "loc": list(err.get("loc", [])),
+                "msg": message,
+            }
+        )
+    return JSONResponse(
+        status_code=422,
+        content={"detail": formatted_errors},
     )
 
 

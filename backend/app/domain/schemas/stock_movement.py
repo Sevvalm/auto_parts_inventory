@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from backend.app.domain.models.enums import MovementType
+from backend.app.domain.schemas.validators import OptionalCleanStr
 
 
 class StockMovementCreate(BaseModel):
@@ -9,7 +10,7 @@ class StockMovementCreate(BaseModel):
     movement_type: MovementType
     quantity: int
     order_id: Optional[int] = Field(default=None, gt=0)
-    note: Optional[str] = Field(default=None, max_length=255)
+    note: OptionalCleanStr = Field(default=None, max_length=255)
 
     @model_validator(mode="after")
     def validate_quantity_by_type(self) -> "StockMovementCreate":

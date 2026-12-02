@@ -15,7 +15,11 @@ class AuthService:
         self.user_repo = user_repo
 
     def login(self, email: str, password: str) -> TokenResponse:
-        user = self.user_repo.get_by_email(email)
+        normalized_email = email.strip().lower()
+        if not normalized_email or not password.strip():
+            raise UnauthorizedError("Invalid email or password")
+
+        user = self.user_repo.get_by_email(normalized_email)
         if user is None or not verify_password(password, user.password_hash):
             raise UnauthorizedError("Invalid email or password")
 
@@ -29,8 +33,22 @@ class AuthService:
         )
 
     def change_password(self, current_user: User, data: ChangePasswordRequest) -> None:
-        if not verify_password(data.current_password, current_user.password_hash):
+        if not data.current_password.strip() or not verify_password(
+            data.current_password, current_user.password_hash
+        ):
             raise BadRequestError("Current password is incorrect")
+
+        if (
+            not data.new_password.strip()
+            or data.new_password != data.new_password.strip()
+            or len(data.new_password) < 6
+        ):
+            raise BadRequestError(
+                "New password must be at least 6 characters without leading or trailing spaces"
+            )
+
+        if data.current_password == data.new_password:
+            raise BadRequestError("New password must be different from current password")
 
         current_user.password_hash = hash_password(data.new_password)
         self.user_repo.update(current_user)

@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, List, Optional
 
-from sqlalchemy import Integer, String
+from sqlalchemy import CheckConstraint, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.domain.models.base import BaseEntity
@@ -12,6 +12,13 @@ if TYPE_CHECKING:
 
 class Supplier(BaseEntity):
     __tablename__ = "suppliers"
+    __table_args__ = (
+        CheckConstraint("length(trim(name)) > 0", name="ck_suppliers_name_non_empty"),
+        CheckConstraint(
+            "avg_lead_time_days >= 1 AND avg_lead_time_days <= 365",
+            name="ck_suppliers_lead_time_range",
+        ),
+    )
 
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)

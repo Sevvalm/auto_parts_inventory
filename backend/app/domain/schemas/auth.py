@@ -1,21 +1,15 @@
-import re
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, model_validator
 from backend.app.domain.schemas.user import UserResponse
-
-EMAIL_REGEX = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+from backend.app.domain.schemas.validators import (
+    LoginPasswordStr,
+    NewPasswordStr,
+    RequiredEmailStr,
+)
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(min_length=5, max_length=150)
-    password: str = Field(min_length=1, max_length=100)
-
-    @field_validator("email")
-    @classmethod
-    def validate_email(cls, value: str) -> str:
-        normalized = value.strip().lower()
-        if not EMAIL_REGEX.match(normalized):
-            raise ValueError("Invalid email format")
-        return normalized
+    email: RequiredEmailStr = Field(min_length=5, max_length=150)
+    password: LoginPasswordStr = Field(min_length=1, max_length=100)
 
 
 class TokenResponse(BaseModel):
@@ -25,5 +19,11 @@ class TokenResponse(BaseModel):
 
 
 class ChangePasswordRequest(BaseModel):
-    current_password: str = Field(min_length=1, max_length=100)
-    new_password: str = Field(min_length=6, max_length=100)
+    current_password: LoginPasswordStr = Field(min_length=1, max_length=100)
+    new_password: NewPasswordStr = Field(min_length=6, max_length=100)
+
+    @model_validator(mode="after")
+    def validate_different_password(self) -> "ChangePasswordRequest":
+        if self.current_password == self.new_password:
+            raise ValueError("New password must be different from current password")
+        return self

@@ -1,8 +1,8 @@
 from decimal import Decimal
 from typing import TYPE_CHECKING, List, Optional
 
+from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, Numeric, String, text
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Index, Integer, Numeric, String, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.domain.models.base import BaseEntity
@@ -24,6 +24,17 @@ class Part(BaseEntity):
             unique=True,
             sqlite_where=text("deleted_date IS NULL"),
             postgresql_where=text("deleted_date IS NULL"),
+        ),
+        CheckConstraint("length(trim(part_code)) > 0", name="ck_parts_code_non_empty"),
+        CheckConstraint("length(trim(name)) > 0", name="ck_parts_name_non_empty"),
+        CheckConstraint("length(trim(unit)) > 0", name="ck_parts_unit_non_empty"),
+        CheckConstraint(
+            "min_stock >= 0 AND reorder_point >= 0 AND current_stock >= 0",
+            name="ck_parts_stock_non_negative",
+        ),
+        CheckConstraint(
+            "purchase_price >= 0 AND sale_price >= 0",
+            name="ck_parts_price_non_negative",
         ),
     )
 

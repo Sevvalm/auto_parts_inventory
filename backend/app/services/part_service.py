@@ -8,7 +8,7 @@ from backend.app.domain.schemas.part import (
 )
 from backend.app.repositories.irepositories.part_repo import IPartRepository
 from backend.app.repositories.irepositories.supplier_repo import ISupplierRepository
-from backend.app.services.exceptions import ConflictError, NotFoundError
+from backend.app.services.exceptions import BadRequestError, ConflictError, NotFoundError
 
 
 class PartService:
@@ -43,7 +43,14 @@ class PartService:
         return part
 
     def create_part(self, data: PartCreate) -> Part:
-        existing = self.part_repo.get_by_part_code(data.part_code)
+        part_code = data.part_code.strip()
+        name = data.name.strip()
+        unit = data.unit.strip()
+
+        if not part_code or not name or not unit:
+            raise BadRequestError("Part code, name, and unit cannot be empty")
+
+        existing = self.part_repo.get_by_part_code(part_code)
         if existing is not None:
             raise ConflictError("Part code already exists")
 
@@ -53,10 +60,10 @@ class PartService:
                 raise NotFoundError("Default supplier not found")
 
         part = Part(
-            part_code=data.part_code.strip(),
-            name=data.name.strip(),
+            part_code=part_code,
+            name=name,
             oem_code=data.oem_code.strip() if data.oem_code and data.oem_code.strip() else None,
-            unit=data.unit.strip(),
+            unit=unit,
             min_stock=data.min_stock,
             reorder_point=data.reorder_point,
             current_stock=data.current_stock,
@@ -71,10 +78,14 @@ class PartService:
         )
 
         for comp_data in data.compatibilities:
+            brand = comp_data.brand.strip()
+            model = comp_data.model.strip()
+            if not brand or not model:
+                raise BadRequestError("Vehicle brand and model cannot be empty")
             part.compatibilities.append(
                 PartCompatibility(
-                    brand=comp_data.brand.strip(),
-                    model=comp_data.model.strip(),
+                    brand=brand,
+                    model=model,
                     year_range=(
                         comp_data.year_range.strip()
                         if comp_data.year_range and comp_data.year_range.strip()
@@ -89,11 +100,15 @@ class PartService:
     def update_part(self, part_id: int, data: PartUpdate) -> Part:
         part = self.get_part(part_id)
 
-        if data.part_code is not None and data.part_code.strip() != part.part_code:
-            existing = self.part_repo.get_by_part_code(data.part_code)
-            if existing is not None:
-                raise ConflictError("Part code already exists")
-            part.part_code = data.part_code.strip()
+        if "part_code" in data.model_fields_set:
+            if data.part_code is None or not data.part_code.strip():
+                raise BadRequestError("Part code cannot be empty")
+            cleaned_code = data.part_code.strip()
+            if cleaned_code != part.part_code:
+                existing = self.part_repo.get_by_part_code(cleaned_code)
+                if existing is not None:
+                    raise ConflictError("Part code already exists")
+                part.part_code = cleaned_code
 
         if "default_supplier_id" in data.model_fields_set:
             if data.default_supplier_id is None:
@@ -104,16 +119,23 @@ class PartService:
                     raise NotFoundError("Default supplier not found")
                 part.default_supplier_id = data.default_supplier_id
 
-        if data.name is not None:
+        if "name" in data.model_fields_set:
+            if data.name is None or not data.name.strip():
+                raise BadRequestError("Part name cannot be empty")
             part.name = data.name.strip()
+
         if "oem_code" in data.model_fields_set:
             part.oem_code = (
                 data.oem_code.strip()
                 if data.oem_code and data.oem_code.strip()
                 else None
             )
-        if data.unit is not None:
+
+        if "unit" in data.model_fields_set:
+            if data.unit is None or not data.unit.strip():
+                raise BadRequestError("Unit cannot be empty")
             part.unit = data.unit.strip()
+
         if data.min_stock is not None:
             part.min_stock = data.min_stock
         if data.reorder_point is not None:
@@ -122,6 +144,7 @@ class PartService:
             part.purchase_price = data.purchase_price
         if data.sale_price is not None:
             part.sale_price = data.sale_price
+
         if "shelf_location" in data.model_fields_set:
             part.shelf_location = (
                 data.shelf_location.strip()
@@ -142,10 +165,15 @@ class PartService:
         data: PartCompatibilityCreate,
     ) -> PartCompatibility:
         self.get_part(part_id)
+        brand = data.brand.strip()
+        model = data.model.strip()
+        if not brand or not model:
+            raise BadRequestError("Vehicle brand and model cannot be empty")
+
         compatibility = PartCompatibility(
             part_id=part_id,
-            brand=data.brand.strip(),
-            model=data.model.strip(),
+            brand=brand,
+            model=model,
             year_range=(
                 data.year_range.strip()
                 if data.year_range and data.year_range.strip()
