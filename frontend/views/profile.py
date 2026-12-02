@@ -34,10 +34,12 @@ with col_pw:
             submitted = st.form_submit_button("Update Password", type="primary", width="stretch")
 
         if submitted:
-            if not curr_pw or not new_pw:
+            if not curr_pw.strip() or not new_pw.strip():
                 st.error("Please fill in all password fields.")
-            elif len(new_pw) < 6:
-                st.error("New password must be at least 6 characters.")
+            elif len(new_pw.strip()) < 6 or new_pw != new_pw.strip():
+                st.error("New password must be at least 6 characters and cannot start or end with spaces.")
+            elif new_pw == curr_pw:
+                st.error("New password must be different from your current password.")
             elif new_pw != confirm_pw:
                 st.error("New password and confirmation do not match.")
             else:

@@ -5,6 +5,7 @@ from api_client import (
     create_part,
     delete_compatibility,
     delete_part,
+    flash,
     get_parts,
     get_suppliers,
     update_part,
@@ -123,6 +124,8 @@ if can_edit:
             if add_sub:
                 if not p_code.strip() or not p_name.strip():
                     st.error("Part Code and Part Name are required.")
+                elif (v_brand.strip() and not v_model.strip()) or (v_model.strip() and not v_brand.strip()):
+                    st.warning("Both Brand and Model are required when adding initial vehicle compatibility.")
                 else:
                     comps = []
                     if v_brand.strip() and v_model.strip():
@@ -143,7 +146,7 @@ if can_edit:
                     }
                     ok_c, _, err_c = create_part(payload)
                     if ok_c:
-                        st.success("Part created successfully!")
+                        flash("Part created successfully!")
                         st.rerun()
                     else:
                         st.error(err_c)
@@ -166,10 +169,10 @@ if can_edit:
                     st.subheader(":material/tune: Part Details (Stock edited via Movements only)")
                     with st.form("edit_part_form", border=False):
                         ec1, ec2 = st.columns(2)
-                        e_name = ec1.text_input("Name", value=sel_p["name"])
+                        e_name = ec1.text_input("Name *", value=sel_p["name"])
                         e_oem = ec2.text_input("OEM Code", value=sel_p.get("oem_code") or "")
                         ec3, ec4, ec5 = st.columns(3)
-                        e_unit = ec3.text_input("Unit", value=sel_p.get("unit") or "Piece")
+                        e_unit = ec3.text_input("Unit *", value=sel_p.get("unit") or "Piece")
                         e_min = ec4.number_input("Min Stock", min_value=0, value=int(sel_p.get("min_stock", 0)))
                         e_rop = ec5.number_input("Reorder Point", min_value=0, value=int(sel_p["reorder_point"]))
                         ec6, ec7, ec8 = st.columns(3)
@@ -185,23 +188,26 @@ if can_edit:
                         upd_sub = st.form_submit_button("Save Changes", type="primary", width="stretch")
 
                     if upd_sub:
-                        payload = {
-                            "name": e_name.strip(),
-                            "oem_code": e_oem.strip() or None,
-                            "unit": e_unit.strip(),
-                            "min_stock": int(e_min),
-                            "reorder_point": int(e_rop),
-                            "purchase_price": float(e_buy),
-                            "sale_price": float(e_sale),
-                            "shelf_location": e_shelf.strip() or None,
-                            "default_supplier_id": e_sup,
-                        }
-                        ok_u, _, err_u = update_part(sel_id, payload)
-                        if ok_u:
-                            st.success("Part updated!")
-                            st.rerun()
+                        if not e_name.strip() or not e_unit.strip():
+                            st.error("Part Name and Unit cannot be empty.")
                         else:
-                            st.error(err_u)
+                            payload = {
+                                "name": e_name.strip(),
+                                "oem_code": e_oem.strip() or None,
+                                "unit": e_unit.strip(),
+                                "min_stock": int(e_min),
+                                "reorder_point": int(e_rop),
+                                "purchase_price": float(e_buy),
+                                "sale_price": float(e_sale),
+                                "shelf_location": e_shelf.strip() or None,
+                                "default_supplier_id": e_sup,
+                            }
+                            ok_u, _, err_u = update_part(sel_id, payload)
+                            if ok_u:
+                                flash("Part updated!")
+                                st.rerun()
+                            else:
+                                st.error(err_u)
 
             with col_comp:
                 with st.container(border=True):
@@ -212,23 +218,27 @@ if can_edit:
                         if cc2.button("Remove", key=f"del_comp_{c['id']}"):
                             ok_dc, _, err_dc = delete_compatibility(sel_id, c["id"])
                             if ok_dc:
+                                flash("Compatibility removed.")
                                 st.rerun()
                             else:
                                 st.error(err_dc)
 
                     st.divider()
                     with st.form("add_comp_form", border=False):
-                        nb = st.text_input("Brand", placeholder="Fiat")
-                        nm = st.text_input("Model", placeholder="Egea")
+                        nb = st.text_input("Brand *", placeholder="Fiat")
+                        nm = st.text_input("Model *", placeholder="Egea")
                         ny = st.text_input("Year Range", placeholder="2018-2024")
                         ac_sub = st.form_submit_button("Add Compatibility", width="stretch")
-                    if ac_sub and nb.strip() and nm.strip():
-                        ok_ac, _, err_ac = add_compatibility(sel_id, nb.strip(), nm.strip(), ny.strip())
-                        if ok_ac:
-                            st.success("Compatibility added!")
-                            st.rerun()
+                    if ac_sub:
+                        if not nb.strip() or not nm.strip():
+                            st.warning("Brand and Model are required.")
                         else:
-                            st.error(err_ac)
+                            ok_ac, _, err_ac = add_compatibility(sel_id, nb.strip(), nm.strip(), ny.strip())
+                            if ok_ac:
+                                flash("Compatibility added!")
+                                st.rerun()
+                            else:
+                                st.error(err_ac)
 
     with tab3:
         if not can_delete:
@@ -245,7 +255,7 @@ if can_edit:
                 if st.button("Delete Selected Part", icon=":material/delete:", type="primary"):
                     ok_d, _, err_d = delete_part(del_id)
                     if ok_d:
-                        st.success("Part deleted.")
+                        flash("Part deleted.")
                         st.rerun()
                     else:
                         st.error(err_d)

@@ -1,7 +1,7 @@
 import html
 
 import streamlit as st
-from api_client import cancel_order, create_order, get_orders, get_parts, get_suppliers, place_order, receive_order
+from api_client import cancel_order, create_order, flash, get_orders, get_parts, get_suppliers, place_order, receive_order
 
 st.title(":material/inventory_2: Supplier Orders")
 st.caption("Create purchase orders, manage Admin approvals, and receive partial or full deliveries.")
@@ -48,7 +48,7 @@ with left:
                     items=[{"part_id": sel_part, "quantity": int(ord_qty), "unit_price": None}],
                 )
                 if ok_c:
-                    st.success(f"Draft Order #{new_ord['id']} created!")
+                    flash(f"Draft Order #{new_ord['id']} created!")
                     st.rerun()
                 else:
                     st.error(err_c)
@@ -108,14 +108,14 @@ with right:
                     ):
                         ok_p, _, err_p = place_order(sel_oid)
                         if ok_p:
-                            st.success(f"Order #{sel_oid} placed!")
+                            flash(f"Order #{sel_oid} placed!")
                             st.rerun()
                         else:
                             st.error(err_p)
                 if ac2.button("Cancel Order", icon=":material/cancel:", width="stretch"):
                     ok_x, _, err_x = cancel_order(sel_oid)
                     if ok_x:
-                        st.warning(f"Order #{sel_oid} cancelled.")
+                        flash(f"Order #{sel_oid} cancelled.", "warning")
                         st.rerun()
                     else:
                         st.error(err_x)
@@ -145,7 +145,7 @@ with right:
                     else:
                         ok_r, _, err_r = receive_order(sel_oid, recv_payload)
                         if ok_r:
-                            st.success("Goods received and stock updated!")
+                            flash("Goods received and stock updated!")
                             st.rerun()
                         else:
                             st.error(err_r)

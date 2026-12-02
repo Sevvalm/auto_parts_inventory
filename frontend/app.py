@@ -109,11 +109,11 @@ def render_login():
             else:
                 ok, data, err = login(email.strip(), password)
                 if ok and data:
-                        st.session_state.pop("logged_out", None)
-                        st.session_state["access_token"] = data["access_token"]
-                        st.session_state["user"] = data["user"]
-                        st.session_state["just_logged_in"] = True
-                        st.rerun()
+                    st.session_state.pop("logged_out", None)
+                    st.session_state["access_token"] = data["access_token"]
+                    st.session_state["user"] = data["user"]
+                    st.session_state["just_logged_in"] = True
+                    st.rerun()
                 else:
                     st.error(err or "Invalid email or password")
 
@@ -170,4 +170,5 @@ else:
             st.session_state["logged_out"] = True
             st.rerun()
 
+    show_flash()
     pg.run()

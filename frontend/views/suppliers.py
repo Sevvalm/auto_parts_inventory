@@ -1,6 +1,6 @@
 import pandas as pd
 import streamlit as st
-from api_client import create_supplier, delete_supplier, get_suppliers, update_supplier
+from api_client import create_supplier, delete_supplier, flash, get_suppliers, update_supplier
 
 st.title(":material/factory: Suppliers")
 st.caption("Manage spare parts suppliers, contact information, and average lead times.")
@@ -45,7 +45,7 @@ with t1:
             s_phone = c2.text_input("Phone", placeholder="+90 212 444 0000")
             c3, c4 = st.columns(2)
             s_email = c3.text_input("Email", placeholder="info@marmaraauto.com")
-            s_lead = c4.number_input("Avg Lead Time (Days)", min_value=1, value=3, step=1)
+            s_lead = c4.number_input("Avg Lead Time (Days)", min_value=1, max_value=365, value=3, step=1)
             add_s_btn = st.form_submit_button("Create Supplier", type="primary", width="stretch")
 
         if add_s_btn:
@@ -61,7 +61,7 @@ with t1:
                     }
                 )
                 if ok_cs:
-                    st.success("Supplier added!")
+                    flash("Supplier added!")
                     st.rerun()
                 else:
                     st.error(err_cs)
@@ -77,35 +77,43 @@ with t2:
         with st.container(border=True):
             with st.form("edit_sup_form", border=False):
                 ec1, ec2 = st.columns(2)
-                es_name = ec1.text_input("Name", value=curr_s["name"])
+                es_name = ec1.text_input("Name *", value=curr_s["name"])
                 es_phone = ec2.text_input("Phone", value=curr_s.get("phone") or "")
                 ec3, ec4 = st.columns(2)
                 es_email = ec3.text_input("Email", value=curr_s.get("email") or "")
-                es_lead = ec4.number_input("Avg Lead Time (Days)", min_value=1, value=int(curr_s.get("avg_lead_time_days") or 2))
+                es_lead = ec4.number_input(
+                    "Avg Lead Time (Days)",
+                    min_value=1,
+                    max_value=365,
+                    value=int(curr_s.get("avg_lead_time_days") or 2),
+                )
                 upd_s_btn = st.form_submit_button("Update Supplier", type="primary", width="stretch")
 
             if upd_s_btn:
-                ok_us, _, err_us = update_supplier(
-                    sel_sid,
-                    {
-                        "name": es_name.strip(),
-                        "phone": es_phone.strip() or None,
-                        "email": es_email.strip() or None,
-                        "avg_lead_time_days": int(es_lead),
-                    },
-                )
-                if ok_us:
-                    st.success("Supplier updated!")
-                    st.rerun()
+                if not es_name.strip():
+                    st.error("Supplier name cannot be empty.")
                 else:
-                    st.error(err_us)
+                    ok_us, _, err_us = update_supplier(
+                        sel_sid,
+                        {
+                            "name": es_name.strip(),
+                            "phone": es_phone.strip() or None,
+                            "email": es_email.strip() or None,
+                            "avg_lead_time_days": int(es_lead),
+                        },
+                    )
+                    if ok_us:
+                        flash("Supplier updated!")
+                        st.rerun()
+                    else:
+                        st.error(err_us)
 
             if is_admin:
                 st.divider()
                 if st.button("Delete Supplier (Admin Only)", icon=":material/delete:"):
                     ok_ds, _, err_ds = delete_supplier(sel_sid)
                     if ok_ds:
-                        st.success("Supplier deleted.")
+                        flash("Supplier deleted.")
                         st.rerun()
                     else:
                         st.error(err_ds)

@@ -1,6 +1,6 @@
 import pandas as pd
 import streamlit as st
-from api_client import create_user, delete_user, get_users, reset_user_password, update_user
+from api_client import create_user, delete_user, flash, get_users, reset_user_password, update_user
 
 st.title(":material/group: User & Role Management")
 st.caption("Manage employee accounts, role assignments, password resets, and soft-deletes (Admin only).")
@@ -39,13 +39,15 @@ with t1:
             u_surname = c2.text_input("Last Name *", placeholder="Doe")
             c3, c4, c5 = st.columns(3)
             u_email = c3.text_input("Email *", placeholder="john@autoservice.com")
-            u_role = c4.selectbox("Role", ["SERVICE_ADVISOR", "WAREHOUSE_MANAGER", "ADMIN"])
+            u_role = c4.selectbox("Role *", ["SERVICE_ADVISOR", "WAREHOUSE_MANAGER", "ADMIN"])
             u_pw = c5.text_input("Initial Password (min 6 chars) *", type="password")
             add_u_btn = st.form_submit_button("Create Employee Account", type="primary", width="stretch")
 
         if add_u_btn:
-            if not u_name.strip() or not u_surname.strip() or not u_email.strip() or len(u_pw) < 6:
-                st.error("All fields are required and password must be at least 6 characters.")
+            if not u_name.strip() or not u_surname.strip() or not u_email.strip() or not u_role:
+                st.error("First name, last name, email, and role are required.")
+            elif len(u_pw.strip()) < 6 or u_pw != u_pw.strip():
+                st.error("Password must be at least 6 characters and cannot start or end with spaces.")
             else:
                 ok_cu, _, err_cu = create_user(
                     {
@@ -57,7 +59,7 @@ with t1:
                     }
                 )
                 if ok_cu:
-                    st.success("Employee account created!")
+                    flash("Employee account created!")
                     st.rerun()
                 else:
                     st.error(err_cu)
@@ -76,28 +78,31 @@ with t2:
         with st.container(border=True):
             with st.form("edit_user_form", border=False):
                 ec1, ec2 = st.columns(2)
-                eu_name = ec1.text_input("First Name", value=curr_u["name"])
-                eu_surname = ec2.text_input("Last Name", value=curr_u["surname"])
+                eu_name = ec1.text_input("First Name *", value=curr_u["name"])
+                eu_surname = ec2.text_input("Last Name *", value=curr_u["surname"])
                 ec3, ec4 = st.columns(2)
-                eu_email = ec3.text_input("Email", value=curr_u["email"])
-                eu_role = ec4.selectbox("Role", roles_list, index=roles_list.index(curr_u["role"]))
+                eu_email = ec3.text_input("Email *", value=curr_u["email"])
+                eu_role = ec4.selectbox("Role *", roles_list, index=roles_list.index(curr_u["role"]))
                 upd_u_btn = st.form_submit_button("Update Employee", type="primary", width="stretch")
 
             if upd_u_btn:
-                ok_uu, _, err_uu = update_user(
-                    sel_uid,
-                    {
-                        "name": eu_name.strip(),
-                        "surname": eu_surname.strip(),
-                        "email": eu_email.strip(),
-                        "role": eu_role,
-                    },
-                )
-                if ok_uu:
-                    st.success("Employee updated!")
-                    st.rerun()
+                if not eu_name.strip() or not eu_surname.strip() or not eu_email.strip():
+                    st.error("First name, last name, and email cannot be empty.")
                 else:
-                    st.error(err_uu)
+                    ok_uu, _, err_uu = update_user(
+                        sel_uid,
+                        {
+                            "name": eu_name.strip(),
+                            "surname": eu_surname.strip(),
+                            "email": eu_email.strip(),
+                            "role": eu_role,
+                        },
+                    )
+                    if ok_uu:
+                        flash("Employee updated!")
+                        st.rerun()
+                    else:
+                        st.error(err_uu)
 
 with t3:
     if users:
@@ -116,12 +121,13 @@ with t3:
                     temp_pw = st.text_input("New Temporary Password (min 6 chars)", type="password")
                     rp_btn = st.form_submit_button("Reset Password", width="stretch")
                 if rp_btn:
-                    if len(temp_pw) < 6:
-                        st.error("Password must be at least 6 characters.")
+                    if len(temp_pw.strip()) < 6 or temp_pw != temp_pw.strip():
+                        st.error("Password must be at least 6 characters and cannot start or end with spaces.")
                     else:
                         ok_rp, _, err_rp = reset_user_password(sel_uid2, temp_pw)
                         if ok_rp:
-                            st.success("Password reset successfully!")
+                            flash("Password reset successfully!")
+                            st.rerun()
                         else:
                             st.error(err_rp)
 
@@ -132,7 +138,7 @@ with t3:
                 if st.button("Delete Selected User", icon=":material/delete:", type="primary", width="stretch"):
                     ok_du, _, err_du = delete_user(sel_uid2)
                     if ok_du:
-                        st.success("User deleted.")
+                        flash("User deleted.")
                         st.rerun()
                     else:
                         st.error(err_du)

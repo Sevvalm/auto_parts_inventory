@@ -6,7 +6,7 @@ from dotenv import load_dotenv
 load_dotenv()
 BASE_URL = os.getenv("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 
-PAGE_LIMIT = 100  
+PAGE_LIMIT = 100
 TIMEOUT = 10
 
 def flash(msg: str, kind: str = "success"):
@@ -33,7 +33,9 @@ def _extract_error(resp: requests.Response) -> str:
         if isinstance(detail, str):
             return detail
         if isinstance(detail, list) and detail:
-            return detail[0].get("msg", "Validation error")
+            messages = [err.get("msg", "Validation error") for err in detail if isinstance(err, dict)]
+            if messages:
+                return " | ".join(messages)
     except Exception:
         pass
     return f"Request failed (HTTP {resp.status_code})."
@@ -73,6 +75,7 @@ def api_request(method: str, path: str, params: dict = None, json_data: dict = N
 
     return False, None, _extract_error(resp)
 
+
 # Auth
 def login(email: str, password: str):
     return api_request("POST", "/api/auth/login", json_data={"email": email, "password": password})
@@ -89,6 +92,7 @@ def change_password(current_password: str, new_password: str):
         json_data={"current_password": current_password, "new_password": new_password},
     )
 
+
 # Analytics
 def get_dashboard_kpis():
     return api_request("GET", "/api/analytics/dashboard")
@@ -104,6 +108,7 @@ def run_abc_analysis(method: str = "VALUE_BASED", days: int = 365):
 
 def get_dead_stock(inactive_days: int = 60):
     return api_request("GET", "/api/analytics/dead-stock", params={"inactive_days": inactive_days})
+
 
 # Parts
 def get_parts(query: str = "", brand: str = "", model: str = ""):
@@ -140,6 +145,7 @@ def add_compatibility(part_id: int, brand: str, model: str, year_range: str):
 def delete_compatibility(part_id: int, comp_id: int):
     return api_request("DELETE", f"/api/parts/{part_id}/compatibilities/{comp_id}")
 
+
 # Suppliers
 def get_suppliers(query: str = ""):
     params = {"skip": 0, "limit": PAGE_LIMIT}
@@ -159,6 +165,7 @@ def update_supplier(supplier_id: int, payload: dict):
 def delete_supplier(supplier_id: int):
     return api_request("DELETE", f"/api/suppliers/{supplier_id}")
 
+
 # Stock movements
 def get_movements(part_id: int = None, movement_type: str = None):
     params = {"skip": 0, "limit": PAGE_LIMIT}
@@ -171,6 +178,7 @@ def get_movements(part_id: int = None, movement_type: str = None):
 
 def create_movement(payload: dict):
     return api_request("POST", "/api/movements", json_data=payload)
+
 
 # Orders
 def get_orders(status: str = ""):
@@ -194,6 +202,7 @@ def cancel_order(order_id: int):
 
 def receive_order(order_id: int, items: list):
     return api_request("POST", f"/api/orders/{order_id}/receive", json_data={"items": items})
+
 
 # Users (Admin)
 def get_users():
