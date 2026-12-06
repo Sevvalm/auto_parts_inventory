@@ -19,7 +19,6 @@ A web-based spare parts inventory tracking, supplier purchase order management, 
 - [Running Tests](#running-tests)
 - [Demo Accounts](#demo-accounts)
 - [API Endpoints Overview](#api-endpoints-overview)
-- [Screenshots](#screenshots)
 - [Team Members & Roles](#team-members--roles)
 
 ---
@@ -31,7 +30,7 @@ A web-based spare parts inventory tracking, supplier purchase order management, 
 - **Supplier & Purchase Order Lifecycle:** Manage suppliers (including average lead times) and track orders across `DRAFT` → `PLACED` (Admin approval) → `PARTIALLY_DELIVERED` / `DELIVERED` or `CANCELLED`. Receiving deliveries automatically increments part stock and logs `IN` movements.
 - **Low-Stock Alerts & Quick Reorder:** Evaluates `current_stock <= reorder_point`, active open orders, and ABC criticality (`ABCClass.A`) to classify parts into `URGENT_ORDER`, `NORMAL_ORDER`, `ORDER_PENDING`, or `NO_ACTION`, with one-click draft order creation from the dashboard.
 - **ABC Analysis & Dead Stock Detection:** Classifies parts into Class A, B, or C using **Value-Based** (`annual_usage_quantity * purchase_price`) or **Frequency-Based** Pareto strategies, computes stock turnover rates, and detects slow-moving/dead stock tying up capital.
-- **Role-Based Access Control (RBAC) & Validation:** JWT Bearer authentication (`bcrypt` password hashing), strict Pydantic input validation with custom 422 error formatting, and soft-delete persistence (`deleted_date`) across all database entities.
+- **Role-Based Access Control (RBAC) & Validation:** JWT Bearer authentication (`bcrypt` password hashing), strict Pydantic input validation with custom `422` error formatting, and soft-delete persistence (`deleted_date`) across all database entities.
 
 ---
 
@@ -210,7 +209,6 @@ auto_parts_inventory/
 │       ├── stock_movements.py          # Movement entry form & filterable history
 │       ├── suppliers.py                # Supplier directory & management
 │       └── users.py                    # Admin user & role management
-├── .env.example                        # Example environment configuration template
 ├── README.md
 ├── requirements.txt
 └── run_app.py                          # Launcher script for FastAPI + Streamlit
@@ -224,7 +222,7 @@ auto_parts_inventory/
 - **pip:** Python package manager
 - **Git:** For cloning the repository
 
-Verify your Python version:
+Verify your Python version before installation:
 
 ```bash
 python --version
@@ -263,23 +261,9 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 4. Configure Environment Variables (`.env.example` → `.env`)
+### 4. Create `.env` File (Environment Configuration Example)
 
-Create a `.env` file in the project root directory by copying `.env.example`:
-
-**Windows:**
-
-```bash
-copy .env.example .env
-```
-
-**macOS / Linux:**
-
-```bash
-cp .env.example .env
-```
-
-If `.env.example` is not yet present locally, use the following template for both `.env.example` and `.env`:
+Create a `.env` file in the project root directory (`auto_parts_inventory/.env`) and copy-paste the example configuration below:
 
 ```env
 # Database connection string
@@ -293,7 +277,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=480
 # Backend URL used by the Streamlit frontend
 API_BASE_URL=http://127.0.0.1:8000
 
-# Optional: set to "true" to show demo login credentials on the login page
+# Optional: set to "true" to display demo account credentials on the login page
 SHOW_DEMO_ACCOUNTS=false
 ```
 
@@ -327,7 +311,7 @@ Once running:
 
 ## Running Tests
 
-The automated test suite in `backend/tests/test_validation.py` runs against an isolated temporary SQLite database and tests authentication, user/part/supplier/movement/order input validation, and structured `422` validation responses.
+The automated test suite in `backend/tests/test_validation.py` runs against an isolated temporary SQLite database and verifies authentication, user/part/supplier/movement/order input validation, business constraints, and structured `422` validation responses.
 
 Run all tests from the project root directory:
 
